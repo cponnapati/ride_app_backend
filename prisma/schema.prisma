@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  RIDER
+  DRIVER
+  ADMIN
+}
+
+enum RideStatus {
+  REQUESTED
+  ASSIGNED
+  ARRIVING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      Role
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  driverProfile DriverProfile?
+  riderRides    Ride[] @relation("RiderRides")
+  driverRides   Ride[] @relation("DriverRides")
+}
+
+model DriverProfile {
+  id              String   @id @default(cuid())
+  userId           String   @unique
+  isOnline         Boolean  @default(false)
+
+  currentLocation  String?  // <-- NEW (text location)
+
+  updatedAt        DateTime @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+
+model Ride {
+  id           String   @id @default(uuid())
+  riderId      String
+  driverId     String?
+  status       String
+
+  fromLocation String
+  toLocation   String
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  rider        User     @relation("RiderRides", fields: [riderId], references: [id], onDelete: Cascade)
+  driver       User?    @relation("DriverRides", fields: [driverId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([riderId])
+  @@index([driverId])
+}
